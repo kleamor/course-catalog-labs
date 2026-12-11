@@ -50,7 +50,7 @@ enrollments. `seed_users.py` itself replaces the demo users, so run it only
 when resetting those accounts is intended.
 
 ```powershell
-.\.venv\Scripts\fastapi.exe dev main.py
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 In another terminal, from `course-catalog-v2`, set `API_URL=http://127.0.0.1:8000`
