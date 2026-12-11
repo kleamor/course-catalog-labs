@@ -87,8 +87,8 @@ The checks give 4/4, 6/6, 9/9, 14/14, and 9/9 respectively. Run
 | POST /enrollments for own student ID | 401 | 201 | — |
 | POST /enrollments for another student ID | 401 | 403 | 201 |
 
-`try_access.py` checks all 14 meaningful cells and removes its temporary
-`web-security` enrollments afterward. REST uses 401 for missing or invalid
+`try_access.py` checks all 14 meaningful cells using a temporary course and
+removes its test records afterward. REST uses 401 for missing or invalid
 credentials and 403 for a valid user without permission. GraphQL reports
 field denials in `errors` (HTTP 200), while an invalid bearer token is
 rejected before execution with HTTP 401.
