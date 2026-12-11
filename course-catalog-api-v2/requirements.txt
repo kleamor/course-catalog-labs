@@ -5,3 +5,5 @@ alembic
 pydantic-settings
 email-validator
 strawberry-graphql[fastapi]
+pyjwt
+pwdlib[argon2]
