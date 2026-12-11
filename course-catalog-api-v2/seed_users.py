@@ -1,5 +1,5 @@
 """Create four demo accounts after the catalog seed has been loaded."""
-from sqlalchemy import delete, select
+from sqlalchemy import select, text
 
 from db import SessionLocal
 from models import Student, User
@@ -19,7 +19,7 @@ def seed() -> None:
         missing = {student_id for _, _, student_id, _ in USERS if student_id is not None} - student_ids
         if missing:
             raise RuntimeError(f"Missing student IDs {sorted(missing)}. Load seed.sql on a fresh DB first.")
-        db.execute(delete(User))
+        db.execute(text("TRUNCATE users RESTART IDENTITY"))
         db.add_all(User(email=email, role=role, student_id=student_id, password_hash=password_hash.hash(password)) for email, role, student_id, password in USERS)
     print("created users: 4")
 
