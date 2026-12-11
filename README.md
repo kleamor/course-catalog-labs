@@ -68,7 +68,10 @@ Checks from the API directory:
 .\.venv\Scripts\python.exe try_tokens.py
 .\.venv\Scripts\python.exe try_timing.py
 .\.venv\Scripts\python.exe try_access.py
+.\.venv\Scripts\python.exe try_errors.py
 .\.venv\Scripts\python.exe try_graphql_access.py
+.\.venv\Scripts\python.exe try_graphql.py
+.\.venv\Scripts\python.exe try_n_plus_1.py
 .\.venv\Scripts\python.exe scan_routes.py
 .\.venv\Scripts\python.exe scan_graphql.py
 .\.venv\Scripts\alembic.exe check
