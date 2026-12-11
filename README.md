@@ -155,3 +155,13 @@ come from PostgreSQL. The frontend stores the JWT in an `httpOnly` cookie and
 checks it beside account data, because presence of a cookie alone proves
 nothing. The bonus branch contains independent improvements for a default
 closed router, hash upgrades, and revocation of all sessions.
+
+## Bonus (branch `lab9-extras`)
+
+1. **Closed router by default.** Run `python bonus_closed_router.py` from
+   the API directory. It mounts a temporary `/secret` route under
+   `APIRouter(dependencies=[Depends(get_current_user)])`: anonymous access is
+   401 with `WWW-Authenticate: Bearer`, a valid token gets 200. The regular
+   server does not expose `/secret`. Student profiles, enrollment lists, and
+   state-changing routes should eventually live in protected routers; the
+   course catalog and login remain public by design.
