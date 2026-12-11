@@ -7,14 +7,17 @@ from fastapi import Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from strawberry.dataloader import DataLoader
+from strawberry.exceptions import StrawberryGraphQLError
+from strawberry.permission import BasePermission
 from strawberry.extensions import DisableIntrospection, MaskErrors, MaxAliasesLimiter, QueryDepthLimiter
 from strawberry.fastapi import BaseContext, GraphQLRouter
 from strawberry.types import Info
 
 import services
+from auth import can_access_student, get_optional_user
 from db import get_db
 from config import settings
-from models import Course, Enrollment, Student
+from models import Course, Enrollment, Student, User
 
 
 def ordered(keys, rows, key):
@@ -23,9 +26,10 @@ def ordered(keys, rows, key):
 
 
 class Context(BaseContext):
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, user: User | None):
         super().__init__()
         self.db = db
+        self.user = user
         self.courses = DataLoader(load_fn=self.load_courses)
         self.students = DataLoader(load_fn=self.load_students)
         self.enrollments = DataLoader(load_fn=self.load_enrollments)
@@ -54,8 +58,37 @@ class Context(BaseContext):
         return [groups[key] for key in keys]
 
 
-def get_context(db: Annotated[Session, Depends(get_db)]) -> Context:
-    return Context(db)
+def get_context(db: Annotated[Session, Depends(get_db)], user: Annotated[User | None, Depends(get_optional_user)]) -> Context:
+    return Context(db, user)
+
+
+class IsAuthenticated(BasePermission):
+    message = "Authentication required"
+
+    def has_permission(self, source, info: Info, **kwargs) -> bool:
+        return info.context.user is not None
+
+
+class IsAdmin(BasePermission):
+    message = "Admin role required"
+
+    def has_permission(self, source, info: Info, **kwargs) -> bool:
+        return info.context.user is not None and info.context.user.role == "admin"
+
+
+class IsSelfOrAdmin(BasePermission):
+    message = "Not allowed to read this field"
+
+    def has_permission(self, source, info: Info, **kwargs) -> bool:
+        user = info.context.user
+        return user is not None and can_access_student(user, int(source.id))
+
+
+@strawberry.type(name="User")
+class UserType:
+    id: strawberry.ID
+    email: str
+    role: str
 
 
 @strawberry.type(name="Course")
@@ -77,7 +110,7 @@ class CourseType:
 class StudentType:
     id: strawberry.ID
     name: str
-    email: str
+    email: str | None = strawberry.field(permission_classes=[IsSelfOrAdmin])
 
     @strawberry.field
     async def enrollments(self, info: Info) -> list["EnrollmentType"]:
@@ -100,6 +133,10 @@ class EnrollmentType:
 
 @strawberry.type
 class Query:
+    @strawberry.field(permission_classes=[IsAuthenticated])
+    def me(self, info: Info) -> UserType:
+        return info.context.user
+
     @strawberry.field
     def courses(self, info: Info, is_elective: bool | None = None, limit: int = 20) -> list[CourseType]:
         if not 1 <= limit <= 100:
@@ -113,7 +150,7 @@ class Query:
     def course(self, info: Info, id: strawberry.ID) -> CourseType | None:
         return info.context.db.get(Course, id)
 
-    @strawberry.field
+    @strawberry.field(permission_classes=[IsAdmin])
     def students(self, info: Info, limit: int = 20) -> list[StudentType]:
         if not 1 <= limit <= 100:
             raise ValueError("limit must be between 1 and 100")
@@ -179,7 +216,7 @@ class Mutation:
             return LikePayload(user_errors=as_user_errors(error))
 
 
-extensions = [QueryDepthLimiter(max_depth=5), MaxAliasesLimiter(max_alias_count=10), MaskErrors(should_mask_error=lambda error: error.original_error is not None)]
+extensions = [QueryDepthLimiter(max_depth=5), MaxAliasesLimiter(max_alias_count=10), MaskErrors(should_mask_error=lambda error: error.original_error is not None and not isinstance(error.original_error, StrawberryGraphQLError))]
 if not settings.graphql_introspection:
     extensions.append(DisableIntrospection())
 schema = strawberry.Schema(query=Query, mutation=Mutation, extensions=extensions)
