@@ -172,3 +172,16 @@ closed router, hash upgrades, and revocation of all sessions.
    original hash afterward. The upgrade happens at login because that is
    when the plain password is available. Inactive accounts retain their old
    hashes until their next successful login or a forced password reset.
+3. **Log out on all devices.** Run `alembic upgrade head` on this branch,
+   then `python bonus_logout_all.py`. Migration `0004` adds
+   `users.token_version`. Every new JWT carries `ver`; `/auth/logout-all`
+   increments the database value. An earlier token fails `/me` immediately
+   (401), while a new login receives a working token. The script restores
+   Aigerim's original version when done. This revokes every token for that
+   account, not just one device. To expose this in the frontend, a separate
+   “Log out everywhere” action would POST `/auth/logout-all` with the current
+   bearer token, then delete the cookie. It adds a database lookup on each
+   authenticated request, already needed here to load the role.
+
+To switch back to `main`, run `alembic downgrade 0003` **before** checking
+out that branch. `main` has no `token_version` column or `0004` migration.

@@ -8,11 +8,15 @@ from fastapi.testclient import TestClient
 
 from config import settings
 from main import app
+from db import SessionLocal
+from models import User
 from security import ISSUER
 
 c = TestClient(app)
 now = datetime.now(timezone.utc)
-claims = {"sub": "2", "iss": ISSUER, "iat": now, "exp": now + timedelta(minutes=15)}
+with SessionLocal() as db:
+    version = db.get(User, 2).token_version
+claims = {"sub": "2", "ver": version, "iss": ISSUER, "iat": now, "exp": now + timedelta(minutes=15)}
 
 
 def encode(**overrides):

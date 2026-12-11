@@ -12,15 +12,15 @@ password_hash = PasswordHash.recommended()
 DUMMY_HASH = password_hash.hash("not-a-real-password")
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, version: int) -> str:
     now = datetime.now(timezone.utc)
-    claims = {"sub": str(user_id), "iss": ISSUER, "iat": now, "exp": now + timedelta(minutes=settings.access_token_minutes)}
+    claims = {"sub": str(user_id), "ver": version, "iss": ISSUER, "iat": now, "exp": now + timedelta(minutes=settings.access_token_minutes)}
     return jwt.encode(claims, settings.secret_key, algorithm=ALGORITHM)
 
 
-def read_access_token(token: str) -> int:
+def read_access_token(token: str) -> tuple[int, int]:
     claims = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM], issuer=ISSUER, options={"require": ["exp", "sub", "iss"]})
     try:
-        return int(claims["sub"])
+        return int(claims["sub"]), int(claims["ver"])
     except (KeyError, ValueError, TypeError):
-        raise jwt.InvalidTokenError("sub is not a user id") from None
+        raise jwt.InvalidTokenError("sub or ver is not valid") from None
