@@ -165,3 +165,10 @@ closed router, hash upgrades, and revocation of all sessions.
    server does not expose `/secret`. Student profiles, enrollment lists, and
    state-changing routes should eventually live in protected routers; the
    course catalog and login remain public by design.
+2. **Upgrade old password hashes.** Run `python bonus_hash_upgrade.py`.
+   A weak Argon2id hash with `m=1024,t=1,p=1` becomes the recommended
+   `m=65536,t=3,p=4` at a correct login. A failed login does not change it,
+   and a second correct login leaves it stable. The script restores Daniyar's
+   original hash afterward. The upgrade happens at login because that is
+   when the plain password is available. Inactive accounts retain their old
+   hashes until their next successful login or a forced password reset.
