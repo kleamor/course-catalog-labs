@@ -1,14 +1,14 @@
-"""REST access matrix; cleans only temporary web-security enrollments."""
+"""REST access matrix using an isolated temporary course."""
+from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from db import SessionLocal
 from main import app
-from models import Enrollment
+from models import Course, Enrollment
 
 c = TestClient(app)
-course = "web-security"
-
+course = f"lab9-access-{uuid4().hex}"
 
 def token(email, password):
     response = c.post("/auth/login", data={"username": email, "password": password})
@@ -35,6 +35,9 @@ def clean():
         db.execute(delete(Enrollment).where(Enrollment.course_id == course))
 
 
+with SessionLocal.begin() as db:
+    db.add(Course(id=course, title="Lab 9 access probe", description="Temporary test course", credits=1, is_elective=False, likes=0, level="beginner"))
+
 passed = total = 0
 try:
     for title, method, path, body, expected in rows:
@@ -52,4 +55,6 @@ try:
         print(f"{title:<27} " + " | ".join(results))
 finally:
     clean()
+    with SessionLocal.begin() as db:
+        db.execute(delete(Course).where(Course.id == course))
 print(f"{passed} of {total} as expected")
